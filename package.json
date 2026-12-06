@@ -1,0 +1,28 @@
+{
+  "name": "playwright-ts-agents",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:seed": "playwright test tests/seed.spec.ts",
+    "test:healer-demo": "playwright test tests/healer-demo",
+    "report": "playwright show-report",
+    "agents:init": "playwright init-agents --loop=claude",
+    "test:qa": "cross-env ENV=qa playwright test",
+    "test:stg": "cross-env ENV=stg playwright test",
+    "test:dev": "cross-env ENV=dev playwright test",
+    "test:regression": "playwright test --grep @regression",
+    "test:login": "playwright test --grep @login",
+    "test:products": "playwright test --grep @products",
+    "test:cart": "playwright test --grep @cart",
+    "test:checkout": "playwright test --grep @checkout"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.5",
+    "cross-env": "^10.1.0",
+    "dotenv": "^18.0.9",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

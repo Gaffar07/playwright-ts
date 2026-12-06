@@ -1,0 +1,51 @@
+{
+  "valid_customers": [
+    {
+      "name": "Rahul",
+      "age": 30,
+      "id_proof": "valid_id.pdf"
+    }
+  ],
+  "boundary_customers": [
+    {
+      "name": "Customer18",
+      "age": 18,
+      "id_proof": "valid_id.pdf"
+    },
+    {
+      "name": "Customer65",
+      "age": 65,
+      "id_proof": "valid_id.pdf"
+    }
+  ],
+  "invalid_customers": [
+    {
+      "name": "Customer17",
+      "age": 17,
+      "id_proof": "valid_id.pdf"
+    },
+    {
+      "name": "Customer66",
+      "age": 66,
+      "id_proof": "valid_id.pdf"
+    }
+  ],
+  "login_credentials": {
+    "source": "Environment variables loaded from .env. Values are never stored in this file or in generated scripts.",
+    "valid": {
+      "email_variable": "TEST_VALID_EMAIL",
+      "password_variable": "TEST_VALID_PASSWORD",
+      "use_for": "positive login scenarios"
+    },
+    "invalid": {
+      "email_variable": "TEST_INVALID_EMAIL",
+      "password_variable": "TEST_INVALID_PASSWORD",
+      "use_for": "negative login scenarios; expected error: These credentials do not match our records"
+    },
+    "rules": [
+      "Read credentials with os.getenv in the script.",
+      "Skip a test with a clear message when a variable is not set.",
+      "Do not report these credentials as missing: they are provided through the environment."
+    ]
+  }
+}

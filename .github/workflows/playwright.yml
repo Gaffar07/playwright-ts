@@ -1,0 +1,68 @@
+name: Playwright Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  # Manual run from the Actions tab: pick the environment and the tag.
+  workflow_dispatch:
+    inputs:
+      env:
+        description: 'Environment to test'
+        type: choice
+        options: [qa, stg, dev]
+        default: qa
+      tag:
+        description: 'Tag to run (@regression, @login, @products, @cart, @checkout)'
+        type: string
+        default: '@regression'
+
+concurrency:
+  group: playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      # push / pull_request runs have no inputs -> qa + @regression
+      ENV: ${{ inputs.env || 'qa' }}
+      TAG: ${{ inputs.tag || '@regression' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run tests (${{ env.ENV }} / ${{ env.TAG }})
+        run: npx playwright test --grep "$TAG"
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ env.ENV }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload test results (traces, screenshots, JUnit)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ env.ENV }}
+          path: test-results/
+          retention-days: 14

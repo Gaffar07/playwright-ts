@@ -1,0 +1,9 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+tests/auth/user.json
+# Local secrets and machine-specific files
+.env
+.claude/settings.local.json
+.playwright-mcp/
