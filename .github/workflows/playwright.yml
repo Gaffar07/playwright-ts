@@ -16,7 +16,7 @@ on:
       tag:
         description: 'Tag to run (@regression, @login, @products, @cart, @checkout)'
         type: string
-        default: '@login'
+        default: '@regression'
 
 concurrency:
   group: playwright-${{ github.ref }}
@@ -30,7 +30,7 @@ jobs:
       CI: 'true'
       # push / pull_request runs have no inputs -> qa + @regression
       ENV: ${{ inputs.env || 'qa' }}
-      TAG: ${{ inputs.tag || '@regression' }}
+      TAG: ${{ inputs.tag || '@login' }}
 
     steps:
       - name: Checkout
