@@ -16,7 +16,7 @@ on:
       tag:
         description: 'Tag to run (@regression, @login, @products, @cart, @checkout)'
         type: string
-        default: '@regression'
+        default: '@login'
 
 concurrency:
   group: playwright-${{ github.ref }}
