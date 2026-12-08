@@ -1,4 +1,4 @@
-import type { RoomPayload } from '../api/BookingApi';
+import type { RoomPayload } from '../api/types';
 
 /**
  * A valid room with a unique name and description, so tests running in

@@ -1,5 +1,7 @@
 import { test } from '../../fixtures/booking';
-import type { RoomType } from '../../api/BookingApi';
+import { ENDPOINTS } from '../../api/endpoints';
+import { authHeaders } from '../../api/token';
+import type { Room } from '../../api/types';
 
 /**
  * Hybrid tests: the room is created / changed / deleted through the API
@@ -33,19 +35,23 @@ test.describe('Room created by API is shown in the UI', { tag: ['@hybrid', '@roo
 
   test('[Happy] Room updated by API shows the new values in the UI', async ({
     room,
-    adminApi,
+    api,
+    token,
     adminSession,
     adminRoomsPage,
     roomDetailsPage,
   }) => {
-    const { roomid, ...current } = room;
-    const updated = await adminApi.updateRoomAndGet(roomid, {
-      ...current,
-      type: 'Family' as RoomType,
-      roomPrice: 399,
-      description: `${current.description} (updated)`,
-      features: ['Safe', 'Views'],
+    const response = await api.put(ENDPOINTS.room(room.roomid), {
+      headers: authHeaders(token),
+      data: {
+        ...room,
+        type: 'Family',
+        roomPrice: 399,
+        description: `${room.description} (updated)`,
+        features: ['Safe', 'Views'],
+      },
     });
+    const updated = (await response.json()) as Room;
 
     await adminRoomsPage.open();
     await adminRoomsPage.verifyRoomListed(updated);
@@ -56,7 +62,8 @@ test.describe('Room created by API is shown in the UI', { tag: ['@hybrid', '@roo
 
   test('[Happy] Room deleted by API disappears from the admin panel', async ({
     room,
-    adminApi,
+    api,
+    token,
     adminSession,
     adminRoomsPage,
   }) => {
@@ -64,7 +71,7 @@ test.describe('Room created by API is shown in the UI', { tag: ['@hybrid', '@roo
     await adminRoomsPage.open();
     await adminRoomsPage.verifyRoomListed(room);
 
-    await adminApi.deleteRoom(room.roomid);
+    await api.delete(ENDPOINTS.room(room.roomid), { headers: authHeaders(token) });
 
     await adminRoomsPage.open();
     await adminRoomsPage.verifyRoomNotListed(room);

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { BaseActions } from '../../utils/BaseActions';
-import type { Room } from '../../api/BookingApi';
+import type { Room } from '../../api/types';
 
 /** Admin > Rooms: one row per room. Needs a logged-in admin (see the `adminSession` fixture). */
 export class AdminRoomsPage extends BaseActions {

@@ -1,10 +1,16 @@
 import { test, expect } from '../../fixtures/booking';
+import { ENDPOINTS } from '../../api/endpoints';
+import { authHeaders } from '../../api/token';
 import { buildRoom } from '../../testData/bookingData';
-import type { Room, RoomType } from '../../api/BookingApi';
+import type { Room } from '../../api/types';
+
+// `api` comes from ApiContext and knows the base URL only. Each test gives the
+// endpoint, the body (`data`) and the headers. A call without `headers` is a
+// call without a token.
 
 test.describe('Rooms API', { tag: ['@api', '@rooms'] }, () => {
-  test('[Happy] GET /api/room lists rooms without authentication', async ({ anonymousApi }) => {
-    const response = await anonymousApi.getRooms();
+  test('[Happy] GET /api/room lists rooms', async ({ api, token }) => {
+    const response = await api.get(ENDPOINTS.rooms, { headers: authHeaders(token) });
 
     expect(response.status()).toBe(200);
     const { rooms } = (await response.json()) as { rooms: Room[] };
@@ -23,79 +29,90 @@ test.describe('Rooms API', { tag: ['@api', '@rooms'] }, () => {
     }
   });
 
-  test('[Happy] POST /api/room creates a room', async ({ adminApi }) => {
+  test('[Happy] POST /api/room creates a room', async ({ api, token }) => {
+    const headers = authHeaders(token);
     const payload = buildRoom();
 
-    const response = await adminApi.createRoom(payload);
+    const response = await api.post(ENDPOINTS.rooms, { data: payload, headers });
 
     expect(response.status()).toBe(201);
     const created = (await response.json()) as Room;
     try {
       expect(created).toEqual({ ...payload, roomid: expect.any(Number) });
       // It can be read back, alone and in the list.
-      expect(await (await adminApi.getRoom(created.roomid)).json()).toEqual(created);
-      expect(await adminApi.listRooms()).toContainEqual(created);
+      expect(await (await api.get(ENDPOINTS.room(created.roomid), { headers })).json()).toEqual(created);
+      expect((await (await api.get(ENDPOINTS.rooms, { headers })).json()).rooms).toContainEqual(created);
     } finally {
-      await adminApi.deleteRoom(created.roomid);
+      await api.delete(ENDPOINTS.room(created.roomid), { headers });
     }
   });
 
-  test('[Happy] GET /api/room/:id returns the room', async ({ anonymousApi, room }) => {
-    const response = await anonymousApi.getRoom(room.roomid);
+  test('[Happy] GET /api/room/:id returns the room', async ({ api, token, room }) => {
+    const response = await api.get(ENDPOINTS.room(room.roomid), { headers: authHeaders(token) });
 
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual(room);
   });
 
-  test('[Happy] PUT /api/room/:id updates the room', async ({ adminApi, room }) => {
-    const { roomid, ...current } = room;
-    const changes = { ...current, type: 'Family' as RoomType, roomPrice: 399, accessible: false };
+  test('[Happy] PUT /api/room/:id updates the room', async ({ api, token, room }) => {
+    const headers = authHeaders(token);
+    const changes = { ...room, type: 'Family', roomPrice: 399, accessible: false };
 
-    const response = await adminApi.updateRoom(roomid, changes);
+    const response = await api.put(ENDPOINTS.room(room.roomid), { data: changes, headers });
 
     expect(response.status()).toBe(202);
-    expect(await response.json()).toEqual({ ...changes, roomid });
-    expect(await (await adminApi.getRoom(roomid)).json()).toEqual({ ...changes, roomid });
+    expect(await response.json()).toEqual(changes);
+    expect(await (await api.get(ENDPOINTS.room(room.roomid), { headers })).json()).toEqual(changes);
   });
 
-  test('[Happy] DELETE /api/room/:id removes the room', async ({ adminApi, room }) => {
-    const response = await adminApi.deleteRoom(room.roomid);
+  test('[Happy] DELETE /api/room/:id removes the room', async ({ api, token, room }) => {
+    const headers = authHeaders(token);
+
+    const response = await api.delete(ENDPOINTS.room(room.roomid), { headers });
 
     expect(response.status()).toBe(202);
-    expect((await adminApi.listRooms()).map((r) => r.roomid)).not.toContain(room.roomid);
+    const { rooms } = (await (await api.get(ENDPOINTS.rooms, { headers })).json()) as { rooms: Room[] };
+    expect(rooms.map((r) => r.roomid)).not.toContain(room.roomid);
     // Deleting it again: nothing left to delete.
-    expect((await adminApi.deleteRoom(room.roomid)).status()).toBe(404);
+    expect((await api.delete(ENDPOINTS.room(room.roomid), { headers })).status()).toBe(404);
   });
 
-  test('[Negative] Creating a room without authentication is forbidden', async ({ anonymousApi, adminApi }) => {
+  test('[Negative] POST /api/room without a token is forbidden', async ({ api, token }) => {
     const payload = buildRoom();
 
-    const response = await anonymousApi.createRoom(payload);
+    const response = await api.post(ENDPOINTS.rooms, { data: payload });
 
     expect(response.status()).toBe(403);
-    expect((await adminApi.listRooms()).map((r) => r.roomName)).not.toContain(payload.roomName);
+    const list = await api.get(ENDPOINTS.rooms, { headers: authHeaders(token) });
+    const { rooms } = (await list.json()) as { rooms: Room[] };
+    expect(rooms.map((r) => r.roomName)).not.toContain(payload.roomName);
   });
 
-  test('[Negative] Deleting a room without authentication is forbidden', async ({ anonymousApi, room }) => {
-    const response = await anonymousApi.deleteRoom(room.roomid);
+  test('[Negative] DELETE /api/room/:id without a token is forbidden', async ({ api, token, room }) => {
+    const response = await api.delete(ENDPOINTS.room(room.roomid));
 
     expect(response.status()).toBe(403);
-    expect((await anonymousApi.getRoom(room.roomid)).status()).toBe(200);
+    expect((await api.get(ENDPOINTS.room(room.roomid), { headers: authHeaders(token) })).status()).toBe(200);
   });
 
-  test('[Negative] Room name and a price above zero are required', async ({ adminApi }) => {
-    const response = await adminApi.createRoom({ ...buildRoom(), roomName: '', roomPrice: 0 });
+  test('[Negative] POST /api/room needs a room name and a price above zero', async ({ api, token }) => {
+    const response = await api.post(ENDPOINTS.rooms, {
+      data: buildRoom({ roomName: '', roomPrice: 0 }),
+      headers: authHeaders(token),
+    });
 
     expect(response.status()).toBe(400);
     expect((await response.json()).error).toBe('BAD_REQUEST');
   });
 
-  test('[Negative] Unknown room type is rejected', async ({ adminApi }) => {
-    const payload = { ...buildRoom(), type: 'Castle' as RoomType };
+  test('[Negative] POST /api/room rejects an unknown room type', async ({ api, token }) => {
+    const headers = authHeaders(token);
+    const payload = { ...buildRoom(), type: 'Castle' };
 
-    const response = await adminApi.createRoom(payload);
+    const response = await api.post(ENDPOINTS.rooms, { data: payload, headers });
 
     expect(response.status()).toBe(400);
-    expect((await adminApi.listRooms()).map((r) => r.roomName)).not.toContain(payload.roomName);
+    const { rooms } = (await (await api.get(ENDPOINTS.rooms, { headers })).json()) as { rooms: Room[] };
+    expect(rooms.map((r) => r.roomName)).not.toContain(payload.roomName);
   });
 });

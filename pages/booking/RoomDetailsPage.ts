@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { BaseActions } from '../../utils/BaseActions';
-import type { Room } from '../../api/BookingApi';
+import type { Room } from '../../api/types';
 
 /** Public room page: /reservation/<roomid> */
 export class RoomDetailsPage extends BaseActions {

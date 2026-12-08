@@ -260,8 +260,11 @@ Its URL and admin login are in `env/.env.<ENV>` (`BOOKING_BASE_URL`, `BOOKING_AD
 
 | Path | What it is |
 |---|---|
-| `api/BookingApi.ts` | API client: login, list / get / create / update / delete room |
-| `fixtures/booking.ts` | `anonymousApi`, `adminApi`, `room` (created by API, deleted after the test), `adminSession`, page objects |
+| `api/endpoints.ts` | Every endpoint, in one place (`ENDPOINTS.rooms`, `ENDPOINTS.room(id)`, ...) |
+| `api/ApiContext.ts` | `ApiContext.create()` - the request context every API test uses. Bound to the base URL only |
+| `api/token.ts` | `getToken()`, `readToken()`, `authHeaders(token)` |
+| `api/types.ts` | Request / response types (`RoomPayload`, `Room`) |
+| `fixtures/booking.ts` | `api` (context from `ApiContext`, no token), `token` (admin token from the login API), `room` (created by API, deleted after the test), `adminSession`, page objects |
 | `pages/booking/` | `AdminRoomsPage`, `RoomDetailsPage` (extend `BaseActions`) |
 | `testData/bookingData.ts` | `buildRoom()` - a valid room with a unique name |
 | `tests/api/` | Pure API tests, project `api` (no browser is opened) |
@@ -271,6 +274,23 @@ Its URL and admin login are in `env/.env.<ENV>` (`BOOKING_BASE_URL`, `BOOKING_AD
 npm run test:api        # tests/api
 npm run test:hybrid     # tests/hybrid
 npx playwright test --grep @api
+```
+
+`api` knows the base URL and nothing else. The test gives the endpoint, the body and the headers
+(a call without `headers` goes out without a token):
+
+```ts
+import { test, expect } from '../../fixtures/booking';
+import { ENDPOINTS } from '../../api/endpoints';
+import { authHeaders } from '../../api/token';
+
+test('POST /api/room creates a room', async ({ api, token }) => {
+  const response = await api.post(ENDPOINTS.rooms, {
+    data: buildRoom(),
+    headers: authHeaders(token),
+  });
+  expect(response.status()).toBe(201);
+});
 ```
 
 A hybrid test:
