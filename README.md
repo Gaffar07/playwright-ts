@@ -248,3 +248,42 @@ With `CI=true`, `playwright.config.ts` turns on 2 retries and `forbidOnly`, and 
 Jenkins setup: create a **Pipeline** job → *Pipeline script from SCM* → your repo, Script Path `Jenkinsfile`.
 The first build registers the parameters. To view the HTML report inside Jenkins, install the HTML Publisher
 plugin and uncomment `publishHTML` in the `Jenkinsfile`.
+
+---
+
+## API and hybrid tests (booking app)
+
+Sauce Demo has no REST API, so these two folders run against the public
+[Restful Booker Platform](https://automationintesting.online) demo, which has both a UI and an API.
+Its URL and admin login are in `env/.env.<ENV>` (`BOOKING_BASE_URL`, `BOOKING_ADMIN_USERNAME`,
+`BOOKING_ADMIN_PASSWORD`).
+
+| Path | What it is |
+|---|---|
+| `api/BookingApi.ts` | API client: login, list / get / create / update / delete room |
+| `fixtures/booking.ts` | `anonymousApi`, `adminApi`, `room` (created by API, deleted after the test), `adminSession`, page objects |
+| `pages/booking/` | `AdminRoomsPage`, `RoomDetailsPage` (extend `BaseActions`) |
+| `testData/bookingData.ts` | `buildRoom()` - a valid room with a unique name |
+| `tests/api/` | Pure API tests, project `api` (no browser is opened) |
+| `tests/hybrid/` | Resource created through the API, verified in the UI, project `hybrid` |
+
+```bash
+npm run test:api        # tests/api
+npm run test:hybrid     # tests/hybrid
+npx playwright test --grep @api
+```
+
+A hybrid test:
+
+```ts
+import { test } from '../../fixtures/booking';
+
+test('Room created by API is listed in the admin panel', async ({ room, adminSession, adminRoomsPage }) => {
+  await adminRoomsPage.open();                 // `room` already exists - created through the API
+  await adminRoomsPage.verifyRoomListed(room); // ...and is checked in the browser
+});
+```
+
+`adminSession` copies the API login token into the browser as a cookie, so the admin panel opens
+without the login form. The public front page (`/`) is not used for checks: the demo site serves it
+from a long-lived cache, so a newly created room does not appear on it.

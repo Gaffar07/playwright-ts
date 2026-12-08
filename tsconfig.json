@@ -6,5 +6,5 @@
       "esModuleInterop": true,
       "types": ["node"]
     },
-    "include": ["tests/**/*.ts", "pages/**/*.ts", "utils/**/*.ts", "fixtures/**/*.ts", "testData/**/*.ts", "config/**/*.ts", "playwright.config.ts"]
+    "include": ["tests/**/*.ts", "api/**/*.ts", "pages/**/*.ts", "utils/**/*.ts", "fixtures/**/*.ts", "testData/**/*.ts", "config/**/*.ts", "playwright.config.ts"]
   }

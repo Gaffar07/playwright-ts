@@ -6,6 +6,9 @@ if (!process.env.TEST_WORKER_INDEX) {
   console.log(`Running against [${ENV.name.toUpperCase()}] -> ${ENV.baseUrl}`);
 }
 
+/** tests/api and tests/hybrid run against the booking app, in their own projects. */
+const BOOKING_TESTS = /tests[\\/](api|hybrid)[\\/]/;
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -30,22 +33,48 @@ export default defineConfig({
 
   
 
-  projects: ENV.useStorageState
-    ? [
-        { name: 'setup', testMatch: /auth\.setup\.ts/ },
-        {
-          name: 'chromium',
-          use: { ...devices['Desktop Chrome'], storageState: 'tests/auth/user.json' },
-          dependencies: ['setup'],
-          testIgnore: [/auth\.setup\.ts/, /login\/.*\.spec\.ts/],
-        },
-        {
-          name: 'login-tests',
-          testMatch: /login\/.*\.spec\.ts/,
-          use: { ...devices['Desktop Chrome'] },
-        },
-      ]
-    : [{ name: 'chromium', testIgnore: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    // Sauce Demo UI tests
+    ...(ENV.useStorageState
+      ? [
+          { name: 'setup', testMatch: /auth\.setup\.ts/ },
+          {
+            name: 'chromium',
+            use: { ...devices['Desktop Chrome'], storageState: 'tests/auth/user.json' },
+            dependencies: ['setup'],
+            testIgnore: [/auth\.setup\.ts/, /login\/.*\.spec\.ts/, BOOKING_TESTS],
+          },
+          {
+            name: 'login-tests',
+            testMatch: /login\/.*\.spec\.ts/,
+            use: { ...devices['Desktop Chrome'] },
+          },
+        ]
+      : [
+          {
+            name: 'chromium',
+            testIgnore: [/auth\.setup\.ts/, BOOKING_TESTS],
+            use: { ...devices['Desktop Chrome'] },
+          },
+        ]),
+
+    // Booking app: pure API tests (no browser is opened)
+    {
+      name: 'api',
+      testMatch: /tests[\\/]api[\\/].*\.spec\.ts/,
+      use: { baseURL: ENV.booking.baseUrl },
+    },
+    // Booking app: data set up through the API, verified in the browser
+    {
+      name: 'hybrid',
+      testMatch: /tests[\\/]hybrid[\\/].*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: ENV.booking.baseUrl,
+        testIdAttribute: 'data-testid',    // the booking app uses data-testid
+      },
+    },
+  ],
 });
 
 

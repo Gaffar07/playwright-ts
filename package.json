@@ -15,7 +15,9 @@
     "test:login": "playwright test --grep @login",
     "test:products": "playwright test --grep @products",
     "test:cart": "playwright test --grep @cart",
-    "test:checkout": "playwright test --grep @checkout"
+    "test:checkout": "playwright test --grep @checkout",
+    "test:api": "playwright test --project=api",
+    "test:hybrid": "playwright test --project=hybrid"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
