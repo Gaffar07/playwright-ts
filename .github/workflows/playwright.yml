@@ -30,7 +30,7 @@ jobs:
       CI: 'true'
       # push / pull_request runs have no inputs -> qa + @regression
       ENV: ${{ inputs.env || 'qa' }}
-      TAG: ${{ inputs.tag || '@regression' }}
+      TAG: ${{ inputs.tag || '@login' }}
 
     steps:
       - name: Checkout
