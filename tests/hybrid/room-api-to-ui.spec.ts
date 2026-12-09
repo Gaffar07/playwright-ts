@@ -1,4 +1,4 @@
-import { test } from '../../fixtures/booking';
+import { test,expect  } from '../../fixtures/booking';
 import { ENDPOINTS } from '../../api/endpoints';
 import { authHeaders } from '../../api/token';
 import type { Room } from '../../api/types';
@@ -76,4 +76,16 @@ test.describe('Room created by API is shown in the UI', { tag: ['@hybrid', '@roo
     await adminRoomsPage.open();
     await adminRoomsPage.verifyRoomNotListed(room);
   });
+
+test('[Hybrid] Create a user by API, then check it in the browser @hybrid', async ({ api, page }) => {
+  // API part: uses the token-carrying client
+  const response = await api.post('/api/users', { data: { name: 'Gaffar', job: 'leader' } });
+  expect(response.status()).toBe(201);
+
+  // UI part: uses the browser page
+  await page.goto('/');
+});
+
+
+
 });

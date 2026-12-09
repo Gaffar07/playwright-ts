@@ -5,6 +5,7 @@ import { ENV } from '../../config/env';
 import { BOOKING_USERS } from '../../testData/bookingData';
 
 // `api` knows the base URL only. Endpoint, body and headers are given here.
+//console.log(response.request().headers());
 
 test.describe('Auth API', { tag: ['@api', '@auth'] }, () => {
   test('[Happy] Login with valid credentials returns a token', async ({ api }) => {

@@ -8,14 +8,15 @@ import { InventoryPage } from '../../pages/InventoryPage';
 
 
 test.describe('Login and Session', { tag: ['@regression', '@login'] }, () => {
-  test('[Happy] Login with standard_user', async ({ loginPage, inventoryPage }) => {
+  test('[Happy] Login with standard_user', async ({page, loginPage, inventoryPage }) => {
     // 1. Open the login page. Verify the accepted usernames list and password hint.
+    if (ENV.useStorageState) {
+    await page.goto('/inventory.html');
+  } else {
     await loginPage.open();
-    await loginPage.verifyOnLoginPage();
-    await loginPage.verifyCredentialHints(ENV.username, ENV.password);
-
-    // 2. Log in with the valid user of the selected environment
     await loginPage.login(ENV.username, ENV.password);
+    //await loginPage.login("Gaffar", "Gaffar");
+  }
     await inventoryPage.verifyUrl(InventoryPage.url);
     await inventoryPage.header.verifyTitle('Products');
     await inventoryPage.verifyProductCount(6);

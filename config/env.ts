@@ -49,6 +49,9 @@ export const ENV = {
   baseUrl: required('BASE_URL'),
   username: required('APP_USERNAME'),
   password: required('APP_PASSWORD'),
+  BOOKING_BASE_URL: required('APP_PASSWORD'),
+  BOOKING_ADMIN_USERNAME: required('APP_PASSWORD'),
+  BOOKING_ADMIN_PASSWORD: required('APP_PASSWORD'),
   useStorageState: /^(true|yes|1)$/i.test(process.env.USE_STORAGE_STATE ?? 'false'),
   /** Booking app (UI + REST API) used by tests/api and tests/hybrid. */
   booking: {

@@ -14,24 +14,31 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
   forbidOnly: !!process.env.CI,            // fail CI if a test.only was committed
-  // CI (GitHub Actions / Jenkins): console log + HTML report + JUnit XML for the CI test view.
+
+  // Allure runs everywhere (local + CI). CI also gets JUnit XML for the CI test view.
   reporter: process.env.CI
     ? [
         ['list'],
         ['html', { open: 'never' }],
         ['junit', { outputFile: 'test-results/junit.xml' }],
+        ['allure-playwright', { resultsDir: 'allure-results' }],
       ]
-    : 'html',
+    : [
+        ['list'],
+        ['html', { open: 'never' }],
+        ['allure-playwright', { resultsDir: 'allure-results' }],
+      ],
+
   use: {
     baseURL: ENV.baseUrl,
     testIdAttribute: 'data-test',          // Sauce Demo uses data-test
-    screenshot: 'only-on-failure',
-    trace: 'on-first-retry',
-    //for slow execution uncomment the below option 
-    //launchOptions: { slowMo: 800 },
-  },
+    screenshot: 'only-on-failure',         // screenshot attached on failure
+    trace: 'retain-on-failure',            // optional, but very useful for debugging
+    video: 'retain-on-failure',            // optional
 
-  
+    // for slow execution uncomment the below option
+    // launchOptions: { slowMo: 800 },
+  },
 
   projects: [
     // Sauce Demo UI tests
@@ -76,5 +83,3 @@ export default defineConfig({
     },
   ],
 });
-
-
