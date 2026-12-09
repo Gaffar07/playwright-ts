@@ -87,3 +87,7 @@ jobs:
           name: allure-results-${{ env.ENV }}
           path: allure-results/
           retention-days: 14
+
+      - name: Write Allure environment info
+        if: "${{ !cancelled() }}"
+        run: npx tsx scripts/allure-env.ts
