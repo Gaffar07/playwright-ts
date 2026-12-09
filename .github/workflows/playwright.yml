@@ -11,7 +11,7 @@ on:
       env:
         description: 'Environment to test'
         type: choice
-        options: [qa, stg, dev]
+        options: [qa, dev]
         default: qa
       tag:
         description: 'Tag to run (@regression, @login, @products, @cart, @checkout)'
