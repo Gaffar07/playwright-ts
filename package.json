@@ -20,9 +20,6 @@
     "test:hybrid": "playwright test --project=hybrid",
     "test:clean": "powershell -Command \"Remove-Item -Recurse -Force allure-results, allure-report -ErrorAction SilentlyContinue\"",
     "Report": "allure generate allure-results --clean -o allure-report && allure open allure-report"
-
-
-
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
