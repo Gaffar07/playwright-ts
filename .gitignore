@@ -7,3 +7,11 @@ tests/auth/user.json
 .env
 .claude/settings.local.json
 .playwright-mcp/
+
+env/.env.*
+testData/mydata.json
+tests/auth/user.json
+allure-results/
+allure-report/
+test-results/
+playwright-report/
