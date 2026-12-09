@@ -5,6 +5,7 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  # Manual run from the Actions tab: pick the environment and the tag.
   workflow_dispatch:
     inputs:
       env:
@@ -25,10 +26,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Picks the GitHub Environment (and so its secrets). push / PR runs use qa.
-    environment: ${{ inputs.env || 'qa' }}
     env:
       CI: 'true'
+      # push / pull_request runs have no inputs -> qa + @login
       ENV: ${{ inputs.env || 'qa' }}
       TAG: ${{ inputs.tag || '@login' }}
 
@@ -50,14 +50,20 @@ jobs:
 
       - name: Create env file from the selected environment's secret
         env:
-          ENV_FILE: ${{ secrets.ENV_FILE }}
+          ENV_QA_FILE: ${{ secrets.ENV_QA_FILE }}
+          ENV_DEV_FILE: ${{ secrets.ENV_DEV_FILE }}
           TEST_DATA_JSON: ${{ secrets.TEST_DATA_JSON }}
         run: |
-          if [ -z "$ENV_FILE" ]; then
-            echo "Secret ENV_FILE is empty or missing in environment '$ENV'"; exit 1
-          fi
           mkdir -p env testData
-          printf '%s' "$ENV_FILE" > "env/.env.$ENV"
+          case "$ENV" in
+            qa)  CONTENT="$ENV_QA_FILE"  ;;
+            dev) CONTENT="$ENV_DEV_FILE" ;;
+            *)   echo "No secret configured for ENV '$ENV'"; exit 1 ;;
+          esac
+          if [ -z "$CONTENT" ]; then
+            echo "Secret for ENV '$ENV' is empty or missing"; exit 1
+          fi
+          printf '%s' "$CONTENT" > "env/.env.$ENV"
           if [ -n "$TEST_DATA_JSON" ]; then
             printf '%s' "$TEST_DATA_JSON" > testData/mydata.json
           fi
@@ -75,17 +81,9 @@ jobs:
           retention-days: 14
 
       - name: Upload Allure results
-        if: ${{ !cancelled() }}
+        if: "${{ !cancelled() }}"
         uses: actions/upload-artifact@v4
         with:
           name: allure-results-${{ env.ENV }}
           path: allure-results/
-          retention-days: 14
-
-      - name: Upload test results (traces, screenshots, JUnit)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results-${{ env.ENV }}
-          path: test-results/
           retention-days: 14
