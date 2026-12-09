@@ -5,7 +5,6 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
-  # Manual run from the Actions tab: pick the environment and the tag.
   workflow_dispatch:
     inputs:
       env:
@@ -19,16 +18,17 @@ on:
         default: '@regression'
 
 concurrency:
-  group: playwright-${{ github.ref }}
+  group: playwright-${{ github.ref }}-${{ inputs.env || 'qa' }}
   cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Picks the GitHub Environment (and so its secrets). push / PR runs use qa.
+    environment: ${{ inputs.env || 'qa' }}
     env:
       CI: 'true'
-      # push / pull_request runs have no inputs -> qa + @regression
       ENV: ${{ inputs.env || 'qa' }}
       TAG: ${{ inputs.tag || '@login' }}
 
@@ -48,6 +48,21 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
+      - name: Create env file from the selected environment's secret
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          TEST_DATA_JSON: ${{ secrets.TEST_DATA_JSON }}
+        run: |
+          if [ -z "$ENV_FILE" ]; then
+            echo "Secret ENV_FILE is empty or missing in environment '$ENV'"; exit 1
+          fi
+          mkdir -p env testData
+          printf '%s' "$ENV_FILE" > "env/.env.$ENV"
+          if [ -n "$TEST_DATA_JSON" ]; then
+            printf '%s' "$TEST_DATA_JSON" > testData/mydata.json
+          fi
+          echo "env file created for $ENV"
+
       - name: Run tests (${{ env.ENV }} / ${{ env.TAG }})
         run: npx playwright test --grep "$TAG"
 
@@ -57,6 +72,14 @@ jobs:
         with:
           name: playwright-report-${{ env.ENV }}
           path: playwright-report/
+          retention-days: 14
+
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ env.ENV }}
+          path: allure-results/
           retention-days: 14
 
       - name: Upload test results (traces, screenshots, JUnit)
